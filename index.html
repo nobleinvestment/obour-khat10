@@ -20,13 +20,12 @@ var SITE = {
   WHATSAPP_TEXT: "اهلا Noble Investment، انا مهتم بالكمبوند الجديد على خط 10 في العبور وعايز اعرف التفاصيل.",
 
   // --- Engaz CRM -------------------------------------------------------
-  // Engaz Land Page for this project.
-  // NOT CONNECTED YET: the project does not exist in Engaz yet.
-  // When the Land Page is made, paste its code here and set CRM_ENABLED to true.
-  // The endpoint looks like: https://api.engazcrm.net/api/company3/save/<LAND_PAGE_CODE>?subdomain=nobleday
-  // Until then, every lead is sent on WhatsApp instead.
-  CRM_ENABLED: false,
-  CRM_ENDPOINT: "",
+  // Connected 2026-12-20: Land Page "Obour Khat 10 Landing Page" in Engaz
+  // (project Al Ashraf, channel Facebook Ads). Leads post to the endpoint
+  // below with the api-key header; WhatsApp stays as fallback.
+  CRM_ENABLED: true,
+  CRM_ENDPOINT: "https://crm.engazcrm.net/api/landingPages",
+  CRM_API_KEY: "ALASHRAFFB6b281dab92c1a6bdcb1",
 
   // --- Meta Pixel (dataset "Noble Investment") -------------------------
   PIXEL_ID: "1058988986807340",
@@ -502,18 +501,25 @@ footer b{color:#fff;font-family:var(--font-display);font-weight:500;letter-spaci
     var summary = "وقت الاتصال: " + d.time;
     var note = "Obour Khat 10 landing page | " + summary;
     var utm = utmNote(); if (utm) note += " | " + utm;
-    var body = new URLSearchParams();
-    body.set("full_name", d.name);
-    body.set("mobile", d.mobile);
-    body.set("email", "");
-    // Engaz keeps only name, mobile, email and budget from this endpoint, so
-    // the answers ride in the Budget field where the sales rep sees them.
-    body.set("budget", summary);
-    body.set("notes", note);
+    var body = JSON.stringify({
+      full_name: d.name,
+      mobile: d.mobile,
+      email: "",
+      // Extra answers ride in budget/notes where the sales rep sees them.
+      budget: summary,
+      notes: note
+    });
     var ctl = window.AbortController ? new AbortController() : null;
     var timer = ctl ? setTimeout(function(){ ctl.abort(); }, 9000) : null;
-    return fetch(SITE.CRM_ENDPOINT, { method: "POST", mode: "no-cors", body: body, signal: ctl ? ctl.signal : undefined })
-      .then(function(){ clearTimeout(timer); return true; })
+    // No "no-cors" here: that mode strips the api-key header and returns an
+    // opaque response, so the page would claim success (and fire Pixel Lead)
+    // even if Engaz rejected the lead. Send it the way Engaz's own Get Form
+    // snippet does, and only count the lead when Engaz answers OK; anything
+    // else falls back to the WhatsApp panel.
+    return fetch(SITE.CRM_ENDPOINT, { method: "POST",
+      headers: { "Content-Type": "application/json", "api-key": SITE.CRM_API_KEY },
+      body: body, signal: ctl ? ctl.signal : undefined })
+      .then(function(res){ clearTimeout(timer); return !!(res && res.ok); })
       .catch(function(){ clearTimeout(timer); return false; });
   }
 
