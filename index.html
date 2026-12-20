@@ -283,6 +283,11 @@ footer b{color:#fff;font-family:var(--font-display);font-weight:500;letter-spaci
           <div class="err" id="e-phone" role="alert"></div>
         </div>
 
+        <div class="field" id="f-job">
+          <label class="lbl" for="lead-job">الوظيفة <small class="opt">(اختياري)</small></label>
+          <input type="text" id="lead-job" name="job" autocomplete="organization-title" maxlength="80" placeholder="اكتب وظيفتك">
+        </div>
+
         <div class="field" id="f-time">
           <span class="lbl" id="time-lbl">انسب وقت نكلمك فيه؟ <small class="opt">(اختياري)</small></span>
           <div class="chips" role="radiogroup" aria-labelledby="time-lbl">
@@ -480,9 +485,10 @@ footer b{color:#fff;font-family:var(--font-display);font-weight:500;letter-spaci
 
     // Only name and phone are required; the rest are optional extras.
     var time = picked("best_time") || "-";
+    var job = $("lead-job").value.replace(/\s+/g, " ").trim() || "-";
     
     if (errs){ if (first) first.focus(); return null; }
-    return { name: name, mobile: "+" + code + phone, time: time };
+    return { name: name, mobile: "+" + code + phone, time: time, job: job };
   }
 
   function utmNote(){
@@ -497,7 +503,7 @@ footer b{color:#fff;font-family:var(--font-display);font-weight:500;letter-spaci
 
   function sendToCRM(d){
     if (!SITE.CRM_ENABLED || !SITE.CRM_ENDPOINT || !window.fetch) return Promise.resolve(false);
-    var summary = "وقت الاتصال: " + d.time;
+    var summary = "وقت الاتصال: " + d.time + " | الوظيفة: " + d.job;
     var note = "Obour Khat 10 landing page | " + summary;
     var utm = utmNote(); if (utm) note += " | " + utm;
     var body = new URLSearchParams();
@@ -522,7 +528,8 @@ footer b{color:#fff;font-family:var(--font-display);font-weight:500;letter-spaci
     return "اهلا Noble Investment، انا مهتم بالكمبوند الجديد على خط 10 في العبور.\n" +
            "الاسم: " + d.name + "\n" +
            "الموبايل: " + d.mobile + "\n" +
-           "انسب وقت للاتصال: " + d.time;
+           "انسب وقت للاتصال: " + d.time + "\n" +
+           "الوظيفة: " + d.job;
   }
 
   function show(panel){
