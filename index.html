@@ -24,8 +24,7 @@ var SITE = {
   // (project Al Ashraf, channel Facebook Ads). Leads post to the endpoint
   // below with the api-key header; WhatsApp stays as fallback.
   CRM_ENABLED: true,
-  CRM_ENDPOINT: "https://crm.engazcrm.net/api/landingPages",
-  CRM_API_KEY: "ALASHRAFFB6b281dab92c1a6bdcb1",
+  CRM_ENDPOINT: "https://api.engazcrm.net/api/company3/save/ALASHRAFFB6b281dab92c1a6bdcb1?subdomain=nobleday",
 
   // --- Meta Pixel (dataset "Noble Investment") -------------------------
   PIXEL_ID: "1058988986807340",
@@ -501,25 +500,21 @@ footer b{color:#fff;font-family:var(--font-display);font-weight:500;letter-spaci
     var summary = "وقت الاتصال: " + d.time;
     var note = "Obour Khat 10 landing page | " + summary;
     var utm = utmNote(); if (utm) note += " | " + utm;
-    var body = JSON.stringify({
-      full_name: d.name,
-      mobile: d.mobile,
-      email: "",
-      // Extra answers ride in budget/notes where the sales rep sees them.
-      budget: summary,
-      notes: note
-    });
+    var body = new URLSearchParams();
+    body.set("full_name", d.name);
+    body.set("mobile", d.mobile);
+    body.set("email", "");
+    // Extra answers ride in budget/notes where the sales rep sees them.
+    body.set("budget", summary);
+    body.set("notes", note);
     var ctl = window.AbortController ? new AbortController() : null;
     var timer = ctl ? setTimeout(function(){ ctl.abort(); }, 9000) : null;
-    // No "no-cors" here: that mode strips the api-key header and returns an
-    // opaque response, so the page would claim success (and fire Pixel Lead)
-    // even if Engaz rejected the lead. Send it the way Engaz's own Get Form
-    // snippet does, and only count the lead when Engaz answers OK; anything
-    // else falls back to the WhatsApp panel.
-    return fetch(SITE.CRM_ENDPOINT, { method: "POST",
-      headers: { "Content-Type": "application/json", "api-key": SITE.CRM_API_KEY },
-      body: body, signal: ctl ? ctl.signal : undefined })
-      .then(function(res){ clearTimeout(timer); return !!(res && res.ok); })
+    // No "no-cors": Engaz answers with JSON {status:true/false}, and the
+    // lead (and Pixel Lead) only counts when Engaz confirms receipt;
+    // anything else falls back to the WhatsApp panel.
+    return fetch(SITE.CRM_ENDPOINT, { method: "POST", body: body, signal: ctl ? ctl.signal : undefined })
+      .then(function(res){ clearTimeout(timer); return res.json().catch(function(){ return null; }); })
+      .then(function(j){ return !!(j && j.status === true); })
       .catch(function(){ clearTimeout(timer); return false; });
   }
 
