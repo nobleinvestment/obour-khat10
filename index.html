@@ -425,8 +425,19 @@ footer b{color:#fff;font-family:var(--font-display);font-weight:500;letter-spaci
   var $ = function(id){ return document.getElementById(id); };
   var WA_BASE = "https://wa.me/" + SITE.WHATSAPP_NUMBER + "?text=";
 
-  function track(name, params, custom){
-    try { if (window.fbq) window.fbq(custom ? "trackCustom" : "track", name, params || {}); } catch(e){}
+  function track(name, params, custom, eventId){
+    try { if (window.fbq) window.fbq(custom ? "trackCustom" : "track", name, params || {}, eventId ? { eventID: eventId } : undefined); } catch(e){}
+  }
+  function cookie(n){ var m = document.cookie.match(new RegExp("(^| )" + n + "=([^;]+)")); return m ? decodeURIComponent(m[2]) : ""; }
+  function sendCAPI(d, eventId){
+    try {
+      fetch("https://noble-capi.yosreahmed641.workers.dev/", { method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ event_id: eventId, name: d.name, phone: d.mobile,
+          url: location.href, content_name: SITE.CONTENT_NAME,
+          fbp: cookie("_fbp"), fbc: cookie("_fbc") }),
+        keepalive: true }).catch(function(){});
+    } catch(e){}
   }
   function waHref(text){ return WA_BASE + encodeURIComponent(text); }
 
@@ -549,7 +560,12 @@ footer b{color:#fff;font-family:var(--font-display);font-weight:500;letter-spaci
     for (var k = 0; k < leadLinks.length; k++) leadLinks[k].href = waHref(leadMessage(d));
     sendToCRM(d).then(function(sent){
       btn.disabled = false; btn.textContent = "كلمني بالتفاصيل";
-      if (sent){ track("Lead", { content_name: SITE.CONTENT_NAME, lead_channel: "crm_form" }); show("crm"); }
+      if (sent){
+        var eventId = "lead." + Date.now() + "." + Math.random().toString(36).slice(2, 10);
+        track("Lead", { content_name: SITE.CONTENT_NAME, lead_channel: "crm_form" }, false, eventId);
+        sendCAPI(d, eventId);
+        show("crm");
+      }
       else show("wa");
     });
   });
